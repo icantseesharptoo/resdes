@@ -37,7 +37,32 @@ function loudness() {
   for (const x of samples) s += x * x;
   return Math.min(1, Math.max(0, Math.sqrt(s / samples.length) - 0.012) * 6.5);
 }
-const position = () => (silent ? silent.t + (silent.from ? (performance.now() - silent.from) / 1000 : 0) : audio.currentTime);
+const position = () => (silent ? silent.t + (silent.from ? (performance.now() - silent.from) / 1000 : 0) : pending ? pending.at : audio.currentTime);
+
+// Clips are downloaded whole, because a browser can only jump inside a file if the host supports partial requests.
+const ready = new Map(), asked = new Map();
+let pending = null; // { at } while a clip is on its way
+function fetchClip(id) {
+  if (!cues[id]) return Promise.resolve(null);
+  if (!asked.has(id)) {
+    asked.set(id, fetch(`/demo/audio/${id}.m4a`).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(id)))).then((b) => { ready.set(id, URL.createObjectURL(b)); return ready.get(id); }));
+    asked.get(id).catch(() => asked.delete(id));
+  }
+  return asked.get(id);
+}
+function load(s, at) {
+  const me = pending = { at };
+  silent = null;
+  const use = (url) => { if (pending !== me) return; pending = null; audio.src = url; audio.currentTime = me.at; if (state.playing) sound(); };
+  if (!cues[s.id]) { pending = null; silent = { t: at, from: 0 }; }
+  else if (ready.has(s.id)) use(ready.get(s.id));
+  else fetchClip(s.id).then(use, () => { if (pending !== me) return; pending = null; silent = { t: at, from: state.playing ? performance.now() : 0 }; });
+  fetchClip(slides[slides.indexOf(s) + 1]?.id).catch(() => {});
+}
+function sound() {
+  audio.playbackRate = Number(speed.value);
+  audio.play().catch((e) => { if (e.name !== 'AbortError') pause(); });
+}
 
 /* ---------- page ---------- */
 const stage = h('section', { className: 'stage', 'aria-live': 'off' }), face = h('div', { className: 'face' });
@@ -169,10 +194,11 @@ function go(i, at = 0) {
   const was = state.playing, s = slides[i];
   state.i = i; state.started ||= i > 0;
   audio.pause();
-  if (cues[s.id]) { silent = null; audio.src = `/demo/audio/${s.id}.m4a`; audio.currentTime = at; } else silent = { t: at, from: 0 };
+  state.playing = false;
+  load(s, at);
   show(s); save(); paint();
   stage.scrollTop = 0;
-  if (was) { state.playing = false; play(); }
+  if (was) play();
 }
 
 function play() {
@@ -181,11 +207,11 @@ function play() {
   const s = slides[state.i], first = !state.started;
   state.started = true;
   if (first || s.visual === 'cover') stage.querySelector('.start')?.replaceChildren();
-  if (position() >= length(s) - 0.05) { if (!s.question && state.i < slides.length - 1) { state.playing = true; return go(state.i + 1); } if (silent) silent.t = 0; else audio.currentTime = 0; }
+  if (position() >= length(s) - 0.05) { if (!s.question && state.i < slides.length - 1) { state.playing = true; return go(state.i + 1); } if (silent) silent.t = 0; else if (pending) pending.at = 0; else audio.currentTime = 0; }
   const fresh = position() < 0.5;
   state.playing = true;
   if (silent) silent.from = performance.now();
-  else { audio.playbackRate = Number(speed.value); audio.play().catch((e) => { if (e.name !== 'AbortError') pause(); }); }
+  else if (!pending) sound();
   if (fresh && s.gesture) avatar?.gesture(s.gesture);
   paint();
 }
@@ -220,5 +246,5 @@ addEventListener('keydown', (ev) => {
 });
 
 show(slides[0]);
-if (cues[slides[0].id]) audio.src = `/demo/audio/${slides[0].id}.m4a`; else silent = { t: 0, from: 0 };
+load(slides[0], 0);
 paint();

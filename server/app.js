@@ -13,7 +13,7 @@ const page = (title, text, script = '') => `<!doctype html><html lang="en"><head
 
 /** `frames` are the learning platforms that may show the site inside a frame. */
 export const securityHeaders = (frames) => ({
-  'Content-Security-Policy': `default-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self' ${frames.join(' ')}; frame-ancestors 'self' ${frames.join(' ')}`,
+  'Content-Security-Policy': `default-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self' ${frames.join(' ')}; frame-ancestors 'self' ${frames.join(' ')}`,
   'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin',
 });
 
