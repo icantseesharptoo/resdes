@@ -9,7 +9,7 @@ const PRACTICE_MS = 7 * 24 * 3600e3;
 
 const escape = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const page = (title, text, script = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escape(title)}</title>
-<link rel="stylesheet" href="/style.css"></head><body><main class="message"><h1>${escape(title)}</h1><p>${escape(text)}</p></main>${script}</body></html>`;
+<link rel="stylesheet" href="/style.css"></head><body><main class="message"><h1>${escape(title)}</h1><p>${escape(text)}</p>${script}</main></body></html>`;
 
 /** `frames` are the learning platforms that may show the site inside a frame. */
 export const securityHeaders = (frames) => ({
@@ -41,6 +41,19 @@ export async function createApp(db, options) {
   app.get('/lti/register/:key', async (req, res) => {
     await lti.register(req.params.key, req.query);
     res.send(page('Design Desk is connected', 'Close this window, then activate the tool in Moodle.', '<script src="/registered.js"></script>'));
+  });
+
+  // By hand, for a tool that a teacher adds to one course.
+  app.get('/lti/connect/:key', (req, res) => {
+    lti.checkKey(req.params.key);
+    const copy = [['Tool URL', '/lti/launch'], ['Public keyset', '/lti/jwks'], ['Initiate login URL', '/lti/login'], ['Redirection URI(s)', '/lti/launch']];
+    res.send(page('Connect a Moodle course', 'Add the tool in Moodle with these addresses. Then enter the address of Moodle and the client ID that Moodle shows in the tool settings.', `<dl class="facts">${copy.map(([a, b]) => `<div><dt>${a}</dt><dd>${escape(options.baseUrl + b)}</dd></div>`).join('')}</dl>
+<form method="post" class="stack"><label class="field">Address of Moodle<input type="text" name="site" required placeholder="https://moodle.example.edu"></label>
+<label class="field">Client ID<input type="text" name="client_id" required autocomplete="off"></label><div><button class="btn">Connect</button></div></form>`));
+  });
+  app.post('/lti/connect/:key', form, (req, res) => {
+    const root = lti.connectMoodle(req.params.key, req.body ?? {});
+    res.send(page('Moodle is connected', `${root} can now open Design Desk. Go back to your course and add the activity.`));
   });
 
   // ---- API ----

@@ -149,6 +149,20 @@ test('teachers see results, students do not', async () => {
   assert.equal((await elsewhere('/me')).body.role, 'student');
 });
 
+test('a teacher can connect one Moodle course by hand', async () => {
+  const post = (key, body) => fetch(`${base}/lti/connect/${key}`, { method: 'POST', body: new URLSearchParams(body) });
+  assert.equal((await fetch(`${base}/lti/connect/wrong`)).status, 403);
+  assert.match(await (await fetch(`${base}/lti/connect/${KEY}`)).text(), /\/lti\/jwks/);
+  assert.equal((await post('wrong', { site: 'https://m.example', client_id: 'x' })).status, 403);
+  assert.equal((await post(KEY, { site: 'moodle', client_id: 'x' })).status, 400);
+  assert.equal((await post(KEY, { site: 'https://m.example', client_id: '' })).status, 400);
+  for (const [site, root] of [['https://m.example/', 'https://m.example'], ['https://n.example/moodle/course/view.php?id=5', 'https://n.example/moodle']]) {
+    assert.equal((await post(KEY, { site, client_id: ' abc ' })).status, 200);
+    const r = await fetch(`${base}/lti/login?iss=${encodeURIComponent(root)}&login_hint=1&client_id=abc`, { redirect: 'manual' });
+    assert.equal(r.status, 302); assert.ok(r.headers.get('location').startsWith(`${root}/mod/lti/auth.php?`));
+  }
+});
+
 test('deep linking returns a signed choice', async () => {
   const opts = { type: 'LtiDeepLinkingRequest', roles: TEACHER, extra: { 'https://purl.imsglobal.org/spec/lti-dl/claim/deep_linking_settings': { deep_link_return_url: `${mUrl}/return`, data: 'abc' } } };
   const t = await launch(opts);

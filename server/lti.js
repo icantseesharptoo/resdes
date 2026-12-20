@@ -53,6 +53,7 @@ export async function createLti(db, { baseUrl, registrationKey, log = console })
   function login(q) {
     if (!q.iss || !q.login_hint) throw new HttpError(400, 'This address is for a learning platform such as Moodle.');
     const found = db.all('SELECT * FROM platforms WHERE issuer = ? AND (? IS NULL OR client_id = ?)', String(q.iss), q.client_id ?? null, q.client_id ?? null);
+    if (found.length !== 1) log.warn('Login from an unknown platform:', String(q.iss).slice(0, 200), String(q.client_id ?? '').slice(0, 100));
     if (found.length !== 1) throw new HttpError(403, 'This learning platform is not registered with the tool.');
     const p = found[0], state = secret(), nonce = secret();
     db.run('INSERT INTO states (state, nonce, platform_id, expires) VALUES (?, ?, ?, ?)', hash(state), nonce, p.id, Date.now() + 10 * 60e3);
@@ -116,8 +117,23 @@ export async function createLti(db, { baseUrl, registrationKey, log = console })
   }
 
   // ---- registration: the administrator pastes one address into Moodle ----
+  const checkKey = (key) => { if (!same(key, registrationKey)) throw new HttpError(403, 'The registration address is wrong.'); };
+
+  /** A teacher who added the tool to one course enters the Moodle address and the client ID by hand. */
+  function connectMoodle(key, { site, client_id }) {
+    checkKey(key);
+    let url;
+    try { url = new URL(String(site ?? '').trim()); } catch { throw new HttpError(400, 'The Moodle address is not complete. It looks like https://moodle.example.edu'); }
+    // A copied page address also works: cut it at the first folder that belongs to Moodle itself.
+    const root = url.origin + url.pathname.replace(/\/(course|mod|my|admin|login|grade|user)(\/.*)?$/, '').replace(/\/(index\.php)?$/, '');
+    const id = String(client_id ?? '').trim();
+    if (!/^[\w.-]{1,255}$/.test(id)) throw new HttpError(400, 'The client ID is missing or has spaces in it. Copy it from the tool settings in Moodle.');
+    savePlatform({ issuer: root, client_id: id, auth_url: `${root}/mod/lti/auth.php`, token_url: `${root}/mod/lti/token.php`, jwks_url: `${root}/mod/lti/certs.php` });
+    return root;
+  }
+
   async function register(key, q) {
-    if (!same(key, registrationKey)) throw new HttpError(403, 'The registration address is wrong.');
+    checkKey(key);
     if (!q.openid_configuration) throw new HttpError(400, 'Paste this address into Moodle: Site administration, Plugins, External tool, Manage tools.');
     const configUrl = new URL(String(q.openid_configuration));
     const r = await fetch(configUrl, { signal: AbortSignal.timeout(TIMEOUT_MS) });
@@ -213,5 +229,5 @@ export async function createLti(db, { baseUrl, registrationKey, log = console })
     return rows.length;
   }
 
-  return { jwks: { keys: [{ ...publicJwk, kid, alg: 'RS256', use: 'sig' }] }, login, launch, register, deepLink, sendGrade, retryGrades, savePlatform, platformOrigins };
+  return { jwks: { keys: [{ ...publicJwk, kid, alg: 'RS256', use: 'sig' }] }, login, launch, register, checkKey, connectMoodle, deepLink, sendGrade, retryGrades, savePlatform, platformOrigins };
 }

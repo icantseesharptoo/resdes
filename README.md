@@ -81,9 +81,9 @@ Run one copy of the service only, because the database is a single SQLite file.
 
 Keep the registration address private: anyone who has it can connect a platform.
 
-### If automatic registration is not possible
+### Without administrator rights, or by hand
 
-Add the tool by hand with LTI version 1.3 and these values:
+A teacher can add the tool to one course, if the site allows it: in the course, open **More → LTI External tools → Add tool**. Choose LTI version 1.3 and these values:
 
 | Moodle field | Value |
 |---|---|
@@ -96,7 +96,9 @@ Add the tool by hand with LTI version 1.3 and these values:
 | Share launcher's name with tool | always (for the teacher's result list) |
 | Accept grades from the tool | always |
 
-Then put the values from Moodle's "Tool configuration details" into `LTI_PLATFORMS`:
+Save, then open the tool settings again and copy the **Client ID**. Open `https://YOUR-SITE/lti/connect/YOUR-REGISTRATION-KEY`, and enter the address of Moodle and the client ID.
+
+For a platform other than Moodle, put its addresses into `LTI_PLATFORMS` instead:
 
 ```json
 [{"issuer":"https://moodle.example.edu","client_id":"abc123",
