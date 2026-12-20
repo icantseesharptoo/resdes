@@ -1,0 +1,188 @@
+{
+  "title": "Video GenAI for STEM lessons",
+  "slides": [
+    {
+      "id": "cover", "visual": "cover", "gesture": "Greeting",
+      "title": "Video GenAI for STEM lessons",
+      "sub": "When AI-made clips help in school science, when they mislead, and how to tell the difference",
+      "text": [
+        "Hello, and welcome!",
+        "Today we look at videos made by artificial intelligence, and how you can use them in science and maths lessons.",
+        "You will see where they help, where they fail, and how to check them.",
+        "After each idea, I will stop and ask you a question."
+      ]
+    },
+    {
+      "id": "how", "visual": "denoise", "gesture": "Thinking",
+      "title": "The model draws what looks likely, not what physics says",
+      "points": [[0, "You describe a scene, and the tool makes a short clip"], [2, "It turns random noise into a picture, step by step"], [4, "It has no laws of motion inside"], [6, "A realistic look does not prove correct physics"]],
+      "text": [
+        "First, how does it work?",
+        "You type a description, and the tool makes a short clip, often about eight seconds long.",
+        "The model starts with random noise, and cleans it step by step, until it looks like a video that fits your words.",
+        "It learned this from a huge number of other videos.",
+        "But nobody gave it the laws of motion, and it does not calculate anything for you.",
+        "Researchers tested several models on sixty-six physical situations, such as falling, flowing and melting things.",
+        "They found that a realistic look tells you very little about correct physics."
+      ],
+      "source": "Motamed et al., “Do generative video models understand physical principles?”, WACV 2026 (models from 2024)",
+      "href": "https://arxiv.org/abs/2501.09038"
+    },
+    {
+      "id": "q1", "question": true, "type": "single",
+      "ask": "A clip of a falling glass looks completely real. What do you know about its physics?",
+      "say": "Your turn. A clip of a falling glass looks completely real. What do you know about its physics?",
+      "options": ["It is correct, because it looks real", "Nothing yet: I still have to check it", "It is correct if I wrote “realistic physics” in the prompt", "It is correct if I used a paid tool"],
+      "answer": [1],
+      "why": "The model aims for a likely picture. Neither the prompt nor the price adds a physics check, so you have to do it."
+    },
+    {
+      "id": "where", "visual": "scales", "gesture": "Head turn",
+      "title": "Use it for things your class cannot see",
+      "points": [[1, "Too small: inside a cell"], [2, "Too large or far: the rings of Saturn"], [3, "Too slow or fast: a glacier, a spark"], [4, "Too dangerous: a volcano up close"]],
+      "text": [
+        "So where does it help? It helps when your class cannot see the real thing.",
+        "Some things are too small, like the inside of a cell.",
+        "Some are too large or too far away, like the rings of Saturn.",
+        "Some are too slow or too fast, like a glacier or a spark.",
+        "And some are too dangerous, like a volcano up close.",
+        "But if you can do the real experiment in class, do the real experiment."
+      ]
+    },
+    {
+      "id": "q2", "question": true, "type": "multi",
+      "ask": "Which two lessons are a good use of an AI-made clip?",
+      "say": "Which two lessons are a good use of a clip made by A I? Choose two.",
+      "options": ["A flight through a plant cell, to start a biology unit", "Vinegar and baking soda that make bubbles", "A walk across the surface of Mars, to start a talk about gravity", "Timing ten swings of a pendulum"],
+      "answer": [0, 2],
+      "why": "Nobody can walk through a cell or across Mars with a class. Bubbles and pendulums are cheap, safe and better in real life."
+    },
+    {
+      "id": "tools", "visual": "tools", "gesture": "Nodding",
+      "title": "For numbers, names and evidence, use another tool",
+      "points": [[1, "Wonder and first impressions: AI video"], [2, "Changing and measuring: a simulation"], [3, "Exact parts and names: a labelled diagram"], [4, "Evidence: a real experiment or real footage"]],
+      "text": [
+        "Every tool has its own job.",
+        "An A I clip is good for wonder, and for a first impression.",
+        "If students should change something and measure the result, use a simulation, because it calculates.",
+        "If they should learn exact parts and names, use a labelled diagram.",
+        "And if they need evidence, use a real experiment, or real footage.",
+        "A clip made by A I is never evidence."
+      ]
+    },
+    {
+      "id": "q3", "question": true, "type": "match",
+      "ask": "Which tool fits each task?",
+      "say": "Which tool fits each task? Choose one for every row.",
+      "rows": ["Change the length of a pendulum and measure its swing", "Imagine standing next to a dinosaur", "Learn the names of the parts of the heart", "Show that metal expands when it is heated"],
+      "options": ["AI video", "Simulation", "Labelled diagram", "Real experiment"],
+      "answer": [1, 0, 2, 3],
+      "why": "Ask what students have to do. Measuring needs a calculation, naming needs exact labels, and proof needs the real world."
+    },
+    {
+      "id": "prompt", "visual": "prompt", "gesture": "Pocket",
+      "title": "A good prompt also says what must be true",
+      "points": [],
+      "text": [
+        "Now let us write a prompt.",
+        "Start with the subject. A red blood cell.",
+        "Add the action. It squeezes through a narrow blood vessel.",
+        "Say how the camera moves. It follows slowly from behind.",
+        "Choose a style. A clean scientific animation.",
+        "And now the part that most people forget. Say what must be true. The cell is a flat disc, and it has no nucleus.",
+        "Ask for no text in the picture, and add the labels yourself, because models often misspell them."
+      ]
+    },
+    {
+      "id": "q4", "question": true, "type": "single",
+      "ask": "Which prompt is best for a lesson on the phases of the Moon?",
+      "say": "Which prompt is best for a lesson on the phases of the Moon?",
+      "options": ["“The Moon, beautiful, realistic, best quality”", "“Explain the phases of the Moon to my class with labels and numbers”", "“The Moon circles the Earth, seen from above. Sunlight comes from the left, and the left half of the Moon is always bright. Simple style, no text”", "“A video about astronomy for children”"],
+      "answer": [2],
+      "why": "It names the subject, the action, the camera and the style, and it states the fact that must be true: the side facing the Sun is always bright."
+    },
+    {
+      "id": "check", "visual": "check", "gesture": "Ear",
+      "title": "Check each clip like a scientist before you show it",
+      "points": [[1, "Count: are all the parts there?"], [2, "Direction: do forces and flows point the right way?"], [3, "Size: are the proportions right?"], [4, "Order: does everything happen in the right sequence?"]],
+      "text": [
+        "Before your students see a clip, watch it yourself, slowly, and ask four questions.",
+        "Count. Does the insect have six legs, and the water molecule two hydrogen atoms?",
+        "Direction. Does the ball fall down, and does heat move from hot to cold?",
+        "Size. Is the electron drawn as large as the nucleus?",
+        "Order. Does the thunder come after the lightning?",
+        "If one answer is wrong, make a new clip, or use the mistake in your lesson."
+      ]
+    },
+    {
+      "id": "q5", "question": true, "type": "clip",
+      "ask": "A ball rolls off a table. Which clip shows what really happens?",
+      "say": "A ball rolls off a table. Watch the three clips. Which one shows what really happens?",
+      "options": ["Clip A", "Clip B", "Clip C"],
+      "clips": ["stop", "line", "curve"],
+      "answer": [2],
+      "why": "The ball keeps its forward speed while it falls faster and faster, so the path is a curve. In clip A it stops in the air, and in clip B it falls at a constant speed. (These three clips are drawn with code, not with AI.)"
+    },
+    {
+      "id": "teach", "visual": "cycle", "gesture": "thumb up",
+      "title": "Let students predict before they watch",
+      "points": [[1, "Predict: what will happen?"], [2, "Watch: a short clip, then a pause"], [3, "Compare: what did you expect?"], [4, "Test: check it in a real experiment or simulation"]],
+      "text": [
+        "A good clip does not teach by itself. Your questions do.",
+        "First, let students predict what will happen, and write it down.",
+        "Then show the clip. Keep it short, and stop it at the important moment.",
+        "Next, let them compare the clip with their own prediction.",
+        "And at the end, test the idea with a real experiment, or with a simulation.",
+        "A clip with a mistake can be the best one of all, when students have to find the mistake."
+      ],
+      "source": "Short clips and questions: Brame (2016), CBE—Life Sciences Education, 15(4), es6",
+      "href": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5132380/"
+    },
+    {
+      "id": "q6", "question": true, "type": "order",
+      "ask": "Put the steps of the lesson in the right order.",
+      "say": "Now put the four steps of the lesson in the right order.",
+      "options": ["Compare the clip with the prediction", "Test the idea in an experiment", "Write down a prediction", "Watch a short clip"],
+      "answer": [2, 3, 0, 1],
+      "why": "The prediction comes first. Students who have made a guess watch more carefully, and they want to know if they were right."
+    },
+    {
+      "id": "safe", "visual": "shield", "gesture": "Nodding",
+      "title": "Protect your students, and be open about AI",
+      "points": [[1, "You make the clips, not the children"], [2, "No faces, names or voices of students"], [3, "Say clearly that the clip was made with AI"], [4, "Check the age limit and your school’s rules"]],
+      "text": [
+        "Last, some simple rules.",
+        "With younger classes, you make the clips yourself, and you choose what to show.",
+        "Never upload the faces, names or voices of your students.",
+        "Always say that the clip was made with A I.",
+        "And check the age limit. UNESCO suggests that governments consider a minimum age of thirteen for these tools in class, and some tools are for adults only.",
+        "Your school may have its own rules, so ask before you start."
+      ],
+      "source": "UNESCO (2023), Guidance for generative AI in education and research; Google Vids AI features are for users aged 18 or older",
+      "href": "https://news.un.org/en/story/2023/09/1140477"
+    },
+    {
+      "id": "q7", "question": true, "type": "single",
+      "ask": "Which of these is fine?",
+      "say": "The last question. Which of these is fine?",
+      "options": ["Animate a class photo so that the children fly to the Moon", "Let eleven-year-olds use your account to make clips", "Show a clip you checked, with the note “made with AI”", "Show an AI clip of an earthquake as real footage"],
+      "answer": [2],
+      "why": "You made and checked the clip, no child’s data was used, and nobody is misled about where it comes from."
+    },
+    {
+      "id": "end", "visual": "end", "gesture": "Dance",
+      "title": "Try it with one lesson",
+      "points": [],
+      "text": [
+        "Well done! You have reached the end.",
+        "Choose one lesson with something your class cannot see.",
+        "Write a prompt that says what must be true, check the clip, and let your students predict first.",
+        "Thank you for watching, and have fun with it!"
+      ]
+    }
+  ],
+  "feedback": {
+    "right": ["Yes, that is right!", "Exactly. Well done!"],
+    "wrong": ["Not quite. Read the explanation, and then try again.", "Almost. Have another look."]
+  }
+}
