@@ -35,22 +35,43 @@ Open http://localhost:3000. Without Moodle, the site works in practice mode, and
 
 ## Put it online
 
-Moodle needs a public **https** address. Any Node.js host with a permanent disk works. On Railway:
+Moodle needs a public **https** address. GitHub Pages is not enough, because the site must receive launches and sign grades on a server.
+
+### Cloudflare Workers (free plan)
+
+You need a Cloudflare account with a verified email address.
+
+```
+npm install
+npx wrangler login
+npm run deploy
+npx wrangler secret put REGISTRATION_KEY
+```
+
+The last command asks for a secret. Make up a long random one and keep a copy, because Cloudflare does not show it again. The registration address for Moodle is then `https://YOUR-SITE/lti/register/YOUR-SECRET`.
+
+Cloudflare serves the static files. The exercises and grades run in one Durable Object with its own SQLite database, which stays when you deploy again. If a daily limit of the free plan is reached, requests fail until the next day (00:00 UTC). `npm run test:worker` runs the LTI tests on this version on your computer.
+
+### A Node.js host, for example Railway
+
+Any Node.js host with a permanent disk works. On Railway:
 
 1. Create a project from this repository.
 2. Add a volume to the service (for example at `/data`). The database, with all grades and the signing key, is stored there. Without a volume, every new deployment deletes it and the connection to Moodle breaks.
 3. Create a public domain.
 4. Open the deployment log and copy the line "Moodle registration address".
 
+Run one copy of the service only, because the database is a single SQLite file.
+
+### Settings
+
 | Variable | Meaning |
 |---|---|
-| `PUBLIC_URL` | public address of the site; not needed on Railway |
-| `REGISTRATION_KEY` | your own secret for the registration address; created automatically if empty |
-| `DB_FILE` | path of the database file; on Railway the volume is used automatically |
+| `PUBLIC_URL` | public address of the site; found automatically on Cloudflare and Railway |
+| `REGISTRATION_KEY` | your own secret for the registration address; on a Node.js host it is created automatically if empty |
 | `LTI_PLATFORMS` | platforms entered by hand, see below |
-| `PORT` | default 3000 |
-
-Run one copy of the service only, because the database is a single SQLite file.
+| `DB_FILE` | Node.js only: path of the database file; on Railway the volume is used automatically |
+| `PORT` | Node.js only: default 3000 |
 
 ## Connect Moodle (once, by an administrator)
 
@@ -127,7 +148,7 @@ python tools/demo_voice.py reference.wav where,q2   # only these parts
 | Folder | Content |
 |---|---|
 | `engine/` | cases, random studies and scoring |
-| `server/` | web server, database, LTI |
+| `server/` | web server, database, LTI; `worker.js` is the start file for Cloudflare, `index.js` for Node.js |
 | `public/` | pages; `public/demo/` is the lesson |
 | `test/` | tests |
 

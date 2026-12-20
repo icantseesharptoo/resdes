@@ -1,28 +1,29 @@
 import express from 'express';
 import { randomInt } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
 import { buildCase, buildRandom, catalog, grade, publicView, reference, CASES, METHOD_IDS, FIELD_IDS } from '../engine/index.js';
-import { hash, secret } from './db.js';
+import { hash, secret } from './store.js';
 import { createLti, HttpError } from './lti.js';
 import { gradeOf, PRACTICE, readConfig } from './config.js';
 
-const PUBLIC = fileURLToPath(new URL('../public', import.meta.url));
 const PRACTICE_MS = 7 * 24 * 3600e3;
 
 const escape = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const page = (title, text, script = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escape(title)}</title>
 <link rel="stylesheet" href="/style.css"></head><body><main class="message"><h1>${escape(title)}</h1><p>${escape(text)}</p></main>${script}</body></html>`;
 
+/** `frames` are the learning platforms that may show the site inside a frame. */
+export const securityHeaders = (frames) => ({
+  'Content-Security-Policy': `default-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self' ${frames.join(' ')}; frame-ancestors 'self' ${frames.join(' ')}`,
+  'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin',
+});
+
+/** options: baseUrl, registrationKey, log, and publicDir if this app also serves the static files. */
 export async function createApp(db, options) {
   const lti = await createLti(db, options);
   const app = express();
   app.disable('x-powered-by');
   app.use((req, res, next) => {
-    const frames = lti.platformOrigins();
-    res.set({
-      'Content-Security-Policy': `default-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self' ${frames.join(' ')}; frame-ancestors 'self' ${frames.join(' ')}`,
-      'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin',
-    });
+    res.set(securityHeaders(lti.platformOrigins()));
     next();
   });
   app.get('/healthz', (req, res) => { db.get('SELECT 1'); res.json({ ok: true }); });
@@ -184,7 +185,7 @@ export async function createApp(db, options) {
   api.use((req, res) => res.status(404).json({ error: 'Not found.' }));
   app.use('/api', api);
 
-  app.use(express.static(PUBLIC, { extensions: ['html'] }));
+  if (options.publicDir) app.use(express.static(options.publicDir, { extensions: ['html'] }));
   app.use((req, res) => res.status(404).send(page('Page not found', 'Check the address, or go back to the start page.')));
   app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
     const status = err.status ?? err.statusCode ?? 500;

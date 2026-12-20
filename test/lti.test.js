@@ -1,8 +1,10 @@
 // Full round trip against a small stand-in for Moodle: registration, launch, exercise, grade.
+// With TOOL_URL and REGISTRATION_KEY, the tests use a server that is already running with an empty database (see test/worker.mjs).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { createRemoteJWKSet, exportJWK, generateKeyPair, jwtVerify, SignJWT } from 'jose';
+import { fileURLToPath } from 'node:url';
 import { createApp } from '../server/app.js';
 import { openDb } from '../server/db.js';
 import { buildCase, reference } from '../engine/index.js';
@@ -13,6 +15,7 @@ const CL = 'https://purl.imsglobal.org/spec/lti/claim/';
 const ROLE = 'http://purl.imsglobal.org/vocab/lis/v2/';
 const LEARNER = [`${ROLE}membership#Learner`], TEACHER = [`${ROLE}membership#Instructor`];
 
+const REMOTE = process.env.TOOL_URL, KEY = process.env.REGISTRATION_KEY ?? 'key-1';
 let db, tool, base, moodle, mUrl, keys, jwk, lti;
 const scores = []; let registration, failScores = false, toolKeys;
 
@@ -41,15 +44,18 @@ before(async () => {
     }
     return json({}, 404);
   });
-  db = openDb(':memory:');
-  let app;
-  [tool, base] = await listen((q, r) => app(q, r));
-  ({ app, lti } = await createApp(db, { baseUrl: base, registrationKey: 'key-1', log: quiet }));
+  if (REMOTE) base = REMOTE;
+  else {
+    db = openDb(':memory:');
+    let app;
+    [tool, base] = await listen((q, r) => app(q, r));
+    ({ app, lti } = await createApp(db, { baseUrl: base, registrationKey: KEY, log: quiet, publicDir: fileURLToPath(new URL('../public', import.meta.url)) }));
+  }
   toolKeys = createRemoteJWKSet(new URL(`${base}/lti/jwks`));
-  const r = await fetch(`${base}/lti/register/key-1?openid_configuration=${encodeURIComponent(`${mUrl}/openid`)}&registration_token=reg-token`);
+  const r = await fetch(`${base}/lti/register/${KEY}?openid_configuration=${encodeURIComponent(`${mUrl}/openid`)}&registration_token=reg-token`);
   assert.equal(r.status, 200);
 });
-after(() => { tool.close(); moodle.close(); tool.closeAllConnections(); moodle.closeAllConnections(); });
+after(() => { for (const s of [tool, moodle]) { s?.close(); s?.closeAllConnections(); } });
 
 async function login() {
   const r = await fetch(`${base}/lti/login`, { method: 'POST', redirect: 'manual', body: new URLSearchParams({ iss: mUrl, login_hint: '5', client_id: 'client-1', target_link_uri: `${base}/lti/launch`, lti_message_hint: 'h' }) });
@@ -128,7 +134,8 @@ test('a failed grade waits in the queue and is sent later', async () => {
   failScores = true;
   assert.equal((await api(`/studies/${s.id}/attempts`, { params: good() })).body.grade.state, 'queued');
   failScores = false;
-  await lti.retryGrades();
+  if (REMOTE) assert.equal((await fetch(`${base}/cdn-cgi/handler/scheduled`)).status, 200);
+  else await lti.retryGrades();
   assert.equal(scores.at(-1).userId, '11'); assert.equal((await api('/me')).body.assignment.sent, true);
 });
 
@@ -179,6 +186,7 @@ test('practice works without Moodle, and expired visitors are removed', async ()
   assert.equal(s.study.method, 'did'); assert.equal(s.threshold, 70);
   assert.equal((await fetch(`${base}/api/studies`, { method: 'POST', headers: h, body: JSON.stringify({ method: '__proto__' }) })).status, 400);
   assert.equal((await fetch(`${base}/api/me`)).status, 401);
+  if (REMOTE) return;
   db.clean(Date.now() + 30 * 24 * 3600e3);
   assert.equal(db.get('SELECT COUNT(*) AS n FROM users WHERE platform_id IS NULL').n, 0);
   assert.equal(db.get('SELECT COUNT(*) AS n FROM users WHERE platform_id IS NOT NULL').n > 3, true);

@@ -1,7 +1,7 @@
 // LTI 1.3 tool: login, launch, dynamic registration, deep linking, and grade passback (AGS).
 import { calculateJwkThumbprint, createRemoteJWKSet, exportJWK, exportPKCS8, generateKeyPair, importPKCS8, jwtVerify, SignJWT } from 'jose';
 import { createPublicKey, timingSafeEqual } from 'node:crypto';
-import { hash, secret } from './db.js';
+import { hash, secret } from './store.js';
 import { readConfig, toCustom } from './config.js';
 
 const CLAIM = 'https://purl.imsglobal.org/spec/lti/claim/';
