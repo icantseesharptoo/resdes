@@ -207,7 +207,12 @@ export async function createLti(db, { baseUrl, registrationKey, log = console })
         });
         let r = await post();
         if (r.status === 401) { tokens.delete(p.id); r = await post(); }
-        if (!r.ok) throw new Error(`score: HTTP ${r.status}`);
+        if (!r.ok) {
+          const said = (await r.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 160);
+          // Moodle answers 400 "Incorrect score received" when the person cannot be graded in the course.
+          if (r.status === 400 && /incorrect score/i.test(said)) throw new Error('Moodle refused the grade: this person is not enrolled as a student in the course (a teacher who uses "Switch role to" cannot get grades).');
+          throw new Error(`Moodle answered HTTP ${r.status}${said ? `: ${said}` : ''}`);
+        }
         db.run('UPDATE grades SET sent = ?, error = NULL, tries = 0 WHERE user_id = ? AND assignment_id = ?', g.value, userId, assignmentId);
         return 'sent';
       } catch (e) {

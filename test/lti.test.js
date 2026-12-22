@@ -38,6 +38,7 @@ before(async () => {
       } catch { return json({ error: 'invalid_client' }, 401); }
     }
     if (path === '/lineitems/7/lineitem/scores') {
+      if (failScores === 'role') { res.writeHead(400); return res.end('Incorrect score received{}'); }
       if (failScores) return json({}, 503);
       assert.equal(req.headers.authorization, 'Bearer good'); assert.match(req.headers['content-type'], /vnd\.ims\.lis\.v1\.score\+json/);
       scores.push({ url: req.url, ...JSON.parse(body) }); return json({});
@@ -137,6 +138,15 @@ test('a failed grade waits in the queue and is sent later', async () => {
   if (REMOTE) assert.equal((await fetch(`${base}/cdn-cgi/handler/scheduled`)).status, 200);
   else await lti.retryGrades();
   assert.equal(scores.at(-1).userId, '11'); assert.equal((await api('/me')).body.assignment.sent, true);
+});
+
+test('a refused grade tells the teacher why', async () => {
+  const api = await launch({ sub: '13', link: '13' });
+  const s = (await api('/studies', { caseId: 'assistant' })).body;
+  failScores = 'role';
+  try { assert.equal((await api(`/studies/${s.id}/attempts`, { params: good() })).body.grade.state, 'queued'); } finally { failScores = false; }
+  const rows = (await (await launch({ sub: '3', roles: TEACHER, link: '13' }))('/results')).body;
+  assert.match(rows[0].error, /not enrolled as a student/);
 });
 
 test('teachers see results, students do not', async () => {
